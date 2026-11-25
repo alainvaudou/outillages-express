@@ -59,6 +59,7 @@ aside.filters select{width:100%;padding:7px;border:1px solid var(--line);border-
 .card .act button{flex:1;background:var(--accent);color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer;padding:9px;font-size:14px}
 .card .act a{flex:1;text-align:center;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;display:flex;align-items:center;justify-content:center}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:34px;text-align:center;color:var(--muted);font-size:16px;background:var(--panel)}
+.xtab{display:block;width:100%;box-sizing:border-box;border:2px solid #0b6e4f;border-radius:12px;padding:16px 20px;text-align:center;color:#ffffff;font-size:16px;font-weight:600;background:#0b6e4f;cursor:pointer;margin:0 0 12px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:left;color:var(--ink)}
 .tile b{display:block;font-size:16.5px;margin-bottom:2px}
@@ -476,6 +477,12 @@ function filteredGuns(){
   if(q&&!textMatch(gunHay(g,p[1]),q))return false;
   return true;});
 }
+function xtabCountGuns(q){return GUNS.filter(function(g,i){return textMatch(gunHay(g,i),q);}).length;}
+function xtabCountCons(q){return CONS.filter(function(c,i){return textMatch(consHay(c,i),q);}).length;}
+function xtabHtml(target,n){
+ if(target==="guns")return '<button type="button" class="xtab" data-xtab="guns">'+(LI?("No consumable matches — but "+n+" tool"+(n!==1?"s":"")+" match this search. View in Tools →"):("Aucun consommable ne correspond — mais "+n+" outil"+(n>1?"s":"")+" correspond"+(n>1?"ent":"")+" à cette recherche. Voir dans Outils →"))+'</button>';
+ return '<button type="button" class="xtab" data-xtab="cons">'+(LI?("No tool matches — but "+n+" consumable"+(n!==1?"s":"")+" match this search. View in Consumables →"):("Aucun outil ne correspond — mais "+n+" consommable"+(n>1?"s":"")+" correspond"+(n>1?"ent":"")+" à cette recherche. Voir dans Consommables →"))+'</button>';
+}
 function render(){
  var res=document.getElementById("results"),cnt=document.getElementById("count");
  document.getElementById("layout").style.display=(mode==="types")?"none":"grid";
@@ -484,11 +491,13 @@ function render(){
  if(mode==="cons"){
   var list=filteredCons();
   cnt.textContent=LI? list.length+" consumable"+(list.length!==1?"s":"")+" found" : list.length+" consommable"+(list.length>1?"s":"")+" trouvé"+(list.length>1?"s":"");
-  res.innerHTML=list.length? '<div class="grid">'+list.map(function(p){return consCard(p[0],p[1]);}).join("")+'</div>' : t("emptyCons");
+  if(list.length){res.innerHTML='<div class="grid">'+list.map(function(p){return consCard(p[0],p[1]);}).join("")+'</div>';}
+  else{var xq=document.getElementById("q").value;var xn=xq?xtabCountGuns(xq):0;res.innerHTML=(xn?xtabHtml("guns",xn):"")+t("emptyCons");}
  } else {
   var list2=filteredGuns();
   cnt.textContent=LI? list2.length+" tool"+(list2.length!==1?"s":"")+" found" : list2.length+" outil"+(list2.length>1?"s":"")+" trouvé"+(list2.length>1?"s":"");
-  res.innerHTML=list2.length? '<div class="grid">'+list2.map(function(p){return gunCard(p[0],p[1]);}).join("")+'</div>' : t("emptyGuns");
+  if(list2.length){res.innerHTML='<div class="grid">'+list2.map(function(p){return gunCard(p[0],p[1]);}).join("")+'</div>';}
+  else{var xq2=document.getElementById("q").value;var xn2=xq2?xtabCountCons(xq2):0;res.innerHTML=(xn2?xtabHtml("cons",xn2):"")+t("emptyGuns");}
  }
 }
 function renderTiles(){
@@ -515,6 +524,7 @@ document.getElementById("dlg-close-btn").addEventListener("click",function(){clo
 dlg.addEventListener("click",function(e){if(e.target===dlg)closeDlg();});
 document.addEventListener("keydown",function(e){if((e.key==="Escape"||e.key==="Esc")&&dlg.open)closeDlg();});
 document.addEventListener("click",function(e){
+ var xb=e.target.closest("[data-xtab]");if(xb){setMode(xb.getAttribute("data-xtab"));return;}
  var ci=e.target.closest("[data-cimgbtn]");if(ci){openConsImg(ci.getAttribute("data-cimgbtn"));return;}
  var bi=e.target.closest("[data-imgbtn]");if(bi){openImg(bi.getAttribute("data-imgbtn"));return;}
  var bc=e.target.closest("[data-cons]");var bg=e.target.closest("[data-gun]");
